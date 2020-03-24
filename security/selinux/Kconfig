@@ -46,6 +46,15 @@ config SECURITY_SELINUX_DISABLE
 
 	  If you are unsure how to answer this question, answer N.
 
+config ALWAYS_PERMIT
+	bool "Always Permit mode"
+	depends on SECURITY_SELINUX_DEVELOP
+	default n
+	help
+	  Keep SELinux permissive even when userspace or the command line
+	  asks for enforcing mode. This removes mandatory access control.
+	  If unsure, say N.
+
 config SECURITY_SELINUX_DEVELOP
 	bool "NSA SELinux Development Support"
 	depends on SECURITY_SELINUX
