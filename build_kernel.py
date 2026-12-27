@@ -72,6 +72,7 @@ def main():
     parser = argparse.ArgumentParser(description="Build kernel with specified arguments")
     parser.add_argument('--target', type=str, required=True, help="Target device (a51/m21/...)", choices=['a51', 'f41', 'm31s', 'm31', 'm21', 'gta4xl', 'gta4xlwifi'])
     parser.add_argument('--allow-dirty', action='store_true', help="Allow dirty build")
+    parser.add_argument('--oneui', action='store_true', help="Merge oneui.config for One UI ROMs")
     args = parser.parse_args()
 
     if not file_exists("AnyKernel3/anykernel.sh"):
@@ -109,6 +110,8 @@ def main():
                    'OBJDUMP=llvm-objdump', 'READELF=llvm-readelf', 'NM=llvm-nm',
                    'OBJCOPY=llvm-objcopy', 'ARCH=arm64', f'-j{os.cpu_count()}']
     make_defconfig = make_common + [f'exynos9611-{args.target}_defconfig']
+    if args.oneui:
+        make_defconfig.append('oneui.config')
 
     start_time = datetime.now()
     log('Running make defconfig...')
@@ -136,8 +139,9 @@ def main():
     copy_file(f'{output_dir}/arch/arm64/boot/Image', f'{anykernel3_dir}/Image')
     copy_file(f'{output_dir}/arch/arm64/boot/dtbo-{args.target}.img', f'{anykernel3_dir}/dtbo.img')
     copy_file(f'{output_dir}/arch/arm64/boot/exynos9611.dtb', f'{anykernel3_dir}/dtb')
-    zip_filename = 'Everline-KSUN_{}_{}.zip'.format(
-        args.target, datetime.today().strftime('%Y-%m-%d'))
+    zip_filename = 'Everline-KSUN_{}{}_{}.zip'.format(
+        args.target, '_oneui' if args.oneui else '',
+        datetime.today().strftime('%Y-%m-%d'))
 
     os.chdir(anykernel3_dir)
     create_zip(zip_filename, [

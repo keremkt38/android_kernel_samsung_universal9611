@@ -1,0 +1,51 @@
+name: Build kernel
+
+on:
+  push:
+    branches: [Testdmabufp610]
+  workflow_dispatch:
+
+env:
+  TARGET: gta4xlwifi
+  CLANG_URL: https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r536225.tar.gz
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev cpio \
+            python-is-python3 gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+
+      - name: Download AOSP clang-r536225
+        run: |
+          mkdir toolchain
+          curl -fL --retry 3 -o /tmp/clang.tar.gz "$CLANG_URL"
+          tar -xzf /tmp/clang.tar.gz -C toolchain
+          rm /tmp/clang.tar.gz
+          toolchain/bin/clang --version
+
+      - name: Build
+        run: |
+          set -o pipefail
+          python3 build_kernel.py --target "$TARGET" --oneui 2>&1 | tee build.log
+
+      - name: Upload zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-${{ env.TARGET }}-oneui
+          path: out/*.zip
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: warn
